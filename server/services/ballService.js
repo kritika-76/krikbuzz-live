@@ -1,6 +1,11 @@
+
 import { broadcastBall } from '../websocket/websocketServer.js';
 import Match from '../models/Match.js';
 import Ball from '../models/Ball.js';
+import {
+  lockPredictionsForOver,
+  scoreCompletedOver,
+} from './predictionService.js';
 
 // Calculate scoreboard from stored deliveries
 export const getScoreboard = async (matchId, innings = 1) => {
@@ -67,12 +72,10 @@ export const processBall = async (matchId, deliveryData) => {
     bowler = null,
   } = deliveryData;
 
-  // Validate innings
   if (![1, 2].includes(innings)) {
     throw new Error('Invalid innings number');
   }
 
-  // Validate run values
   if (
     !Number.isInteger(batsmanRuns) ||
     !Number.isInteger(extraRuns) ||
@@ -82,24 +85,21 @@ export const processBall = async (matchId, deliveryData) => {
     throw new Error('Runs must be non-negative integers');
   }
 
-  // Determine whether the delivery is legal
   const isLegal = !['wide', 'no-ball'].includes(extraType);
-
-  // Calculate total runs
   const totalRuns = batsmanRuns + extraRuns;
 
-  // Find the latest sequence number
- // Atomically allocate the next sequence number
-const updatedMatch = await Match.findOneAndUpdate(
-  { _id: match._id },
-  { $inc: { lastSeq: 1 } },
-  { returnDocument: 'after' }
-);
-if (!updatedMatch) {
-  throw new Error('Could not allocate delivery sequence number');
-}
+  // Atomically allocate the next sequence number
+  const updatedMatch = await Match.findOneAndUpdate(
+    { _id: match._id },
+    { $inc: { lastSeq: 1 } },
+    { returnDocument: 'after' }
+  );
 
-const seq = updatedMatch.lastSeq;
+  if (!updatedMatch) {
+    throw new Error('Could not allocate delivery sequence number');
+  }
+
+  const seq = updatedMatch.lastSeq;
 
   // Calculate current over and ball position
   const previousLegalBalls = await Ball.countDocuments({
@@ -110,6 +110,11 @@ const seq = updatedMatch.lastSeq;
 
   const over = Math.floor(previousLegalBalls / 6);
   const ball = (previousLegalBalls % 6) + 1;
+
+  // Lock predictions when the first delivery of an over begins
+  if (previousLegalBalls % 6 === 0) {
+    await lockPredictionsForOver(matchId, innings, over);
+  }
 
   // Save delivery
   const savedBall = await Ball.create({
@@ -130,10 +135,16 @@ const seq = updatedMatch.lastSeq;
     bowler,
   });
 
-broadcastBall(matchId, savedBall);
+  // Score predictions after the sixth legal delivery
+  if (isLegal && ball === 6) {
+    await scoreCompletedOver(matchId, innings, over);
+  }
 
-return {
-  ball: savedBall,
-  scoreboard: await getScoreboard(matchId, innings),
-};
+  // Broadcast the saved delivery
+  broadcastBall(matchId, savedBall);
+
+  return {
+    ball: savedBall,
+    scoreboard: await getScoreboard(matchId, innings),
+  };
 };

@@ -7,8 +7,10 @@ import connectDB from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
 import { createDemoMatch } from './services/matchService.js';
 import { startBallSimulator } from './simulator/ballSimulator.js';
-import matchRoutes from './routes/matchRoutes.js';import http from 'node:http';
+import matchRoutes from './routes/matchRoutes.js';
+import http from 'node:http';
 import { initializeWebSocket } from './websocket/websocketServer.js';
+import predictionRoutes from './routes/predictionRoutes.js';
 
 
 const app = express();
@@ -24,6 +26,7 @@ app.use(express.json());
 
 app.use('/api/auth', authRoutes);
 app.use('/api/matches', matchRoutes);
+app.use('/api/matches', predictionRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
@@ -39,7 +42,7 @@ const startServer = async () => {
 
   await createDemoMatch();
 
-  startBallSimulator();
+startBallSimulator();
 
  const server = http.createServer(app);
 
