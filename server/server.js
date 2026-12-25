@@ -5,6 +5,11 @@ import cors from 'cors';
 
 import connectDB from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
+import { createDemoMatch } from './services/matchService.js';
+import { startBallSimulator } from './simulator/ballSimulator.js';
+import matchRoutes from './routes/matchRoutes.js';import http from 'node:http';
+import { initializeWebSocket } from './websocket/websocketServer.js';
+
 
 const app = express();
 
@@ -18,6 +23,7 @@ app.use(
 app.use(express.json());
 
 app.use('/api/auth', authRoutes);
+app.use('/api/matches', matchRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
@@ -31,9 +37,17 @@ const PORT = process.env.PORT || 5000;
 const startServer = async () => {
   await connectDB();
 
-  app.listen(PORT, () => {
-    console.log(`Krikbuzz Live backend running on port ${PORT}`);
-  });
+  await createDemoMatch();
+
+  startBallSimulator();
+
+ const server = http.createServer(app);
+
+initializeWebSocket(server);
+
+server.listen(PORT, () => {
+  console.log(`Krikbuzz Live backend running on port ${PORT}`);
+});
 };
 
 startServer();

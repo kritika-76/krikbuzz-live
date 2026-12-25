@@ -1,4 +1,4 @@
-
+import { broadcastBall } from '../websocket/websocketServer.js';
 import Match from '../models/Match.js';
 import Ball from '../models/Ball.js';
 
@@ -130,7 +130,7 @@ const seq = updatedMatch.lastSeq;
     bowler,
   });
 
-
+broadcastBall(matchId, savedBall);
 
 return {
   ball: savedBall,
