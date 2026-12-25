@@ -147,3 +147,27 @@ export const broadcastBall = (matchId, ball) => {
     client.lastSentSeq = ballData.seq;
   }
 };
+
+
+
+
+// Broadcast a new chat message to connected fans
+export const broadcastChatMessage = (matchId, message) => {
+  const messageData =
+    typeof message.toObject === 'function'
+      ? message.toObject()
+      : message;
+
+  const payload = JSON.stringify({
+    type: 'chat',
+    matchId,
+    data: messageData,
+  });
+
+  for (const client of clients) {
+    if (client.matchId !== matchId) continue;
+    if (client.socket.readyState !== WebSocket.OPEN) continue;
+
+    client.socket.send(payload);
+  }
+};

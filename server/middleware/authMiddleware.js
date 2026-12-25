@@ -30,12 +30,13 @@ export const protect = async (req, res, next) => {
     }
 
     // Attach user information to request
-    req.user = {
-      id: user._id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-    };
+   req.user = {
+   _id: user._id,
+   id: user._id,
+   name: user.name,
+   email: user.email,
+   role: user.role,
+   };
 
     next();
   } catch (error) {
