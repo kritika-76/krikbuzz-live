@@ -6,7 +6,9 @@ export const protect = async (req, res, next) => {
   try {
     // Get token from Authorization header
     const authHeader = req.headers.authorization;
-
+    if (!process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET is not configured');
+}
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return res.status(401).json({
         message: 'Authentication required. Please provide a valid token.',

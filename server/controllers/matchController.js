@@ -2,7 +2,33 @@
 import Match from '../models/Match.js';
 import Ball from '../models/Ball.js';
 import { getScoreboard } from '../services/ballService.js';
+import { startBallSimulator } from '../simulator/ballSimulator.js';
 
+
+// Start the match simulator (admin only)
+export const simulateMatch = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (id !== 'demo') {
+      return res.status(404).json({
+        message: 'Match not found.',
+      });
+    }
+
+    startBallSimulator();
+
+    res.status(200).json({
+      message: 'Match simulator started successfully.',
+    });
+  } catch (error) {
+    console.error('Simulator error:', error.message);
+
+    res.status(500).json({
+      message: 'Failed to start match simulator.',
+    });
+  }
+};
 // Get all matches
 export const getMatches = async (req, res) => {
   try {
