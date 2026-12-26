@@ -8,38 +8,21 @@ import {
   scoreCompletedOver,
 } from './predictionService.js';
 
-
-
+// Generate AI commentary in the background.
+// If Gemini is unavailable, retain the fallback commentary.
 const generateBallCommentary = async (matchId, ballId, ballData) => {
   let commentary;
 
   try {
-    // Try generating AI commentary.
     commentary = await generateCommentary(ballData);
   } catch (error) {
     console.error(
-      'AI commentary unavailable. Using fallback:',
+      'AI commentary unavailable. Keeping fallback:',
       error.message
     );
 
-    // Always provide commentary using actual delivery data.
-    if (ballData.isWicket) {
-      commentary = 'Wicket! A batter has been dismissed.';
-    } else if (ballData.totalRuns === 0) {
-      commentary = 'No run from this delivery.';
-    } else if (ballData.totalRuns === 1) {
-      commentary = 'A single run added to the total.';
-    } else if (ballData.totalRuns === 2) {
-      commentary = 'Two runs added to the total.';
-    } else if (ballData.totalRuns === 3) {
-      commentary = 'Three runs added to the total.';
-    } else if (ballData.totalRuns === 4) {
-      commentary = 'Four runs added to the total!';
-    } else if (ballData.totalRuns === 6) {
-      commentary = 'Six runs! Maximum runs from the delivery!';
-    } else {
-      commentary = `${ballData.totalRuns} runs added from the delivery.`;
-    }
+    // Fallback commentary is already saved with the delivery.
+    return;
   }
 
   try {
@@ -54,59 +37,100 @@ const generateBallCommentary = async (matchId, ballId, ballData) => {
     }
   } catch (error) {
     console.error(
-      'Could not save or broadcast commentary:',
+      'Could not save or broadcast AI commentary:',
       error.message
     );
   }
 };
 
-
-// Calculate scoreboard from stored deliveries
-export const getScoreboard = async (matchId, innings = 1) => {
-  const match = await Match.findOne({ matchId });
+// Calculate scoreboard from stored deliveries.
+export const getScoreboard = async (matchId, innings) => {
+  const match = await Match.findOne({ matchId }).select('_id');
 
   if (!match) {
-    throw new Error('Match not found');
+    throw new Error('Match not found.');
   }
 
-  const balls = await Ball.find({
-    match: match._id,
-    innings,
-  }).sort({ seq: 1 });
+  const [result] = await Ball.aggregate([
+    {
+      $match: {
+        match: match._id,
+        innings,
+      },
+    },
+    {
+      $group: {
+        _id: null,
+        runs: { $sum: '$totalRuns' },
+        wickets: {
+          $sum: {
+            $cond: ['$isWicket', 1, 0],
+          },
+        },
+        legalBalls: {
+          $sum: {
+            $cond: ['$isLegal', 1, 0],
+          },
+        },
+      },
+    },
+  ]);
 
-  const totalRuns = balls.reduce(
-    (sum, delivery) => sum + delivery.totalRuns,
-    0
-  );
+  const runs = result?.runs || 0;
+  const wickets = result?.wickets || 0;
+  const legalBalls = result?.legalBalls || 0;
 
-  const wickets = balls.filter(
-    (delivery) => delivery.isWicket
-  ).length;
+  const overs = `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
 
-  const legalBalls = balls.filter(
-    (delivery) => delivery.isLegal
-  ).length;
-
-  const overs = Math.floor(legalBalls / 6);
-  const ballsInOver = legalBalls % 6;
-
-  const runRate =
-    legalBalls > 0
-      ? Number((totalRuns / (legalBalls / 6)).toFixed(2))
-      : 0;
+  const runRate = legalBalls
+    ? Number((runs / (legalBalls / 6)).toFixed(2))
+    : 0;
 
   return {
     matchId,
     innings,
-    runs: totalRuns,
+    runs,
     wickets,
-    overs: `${overs}.${ballsInOver}`,
+    overs,
     legalBalls,
     runRate,
   };
 };
 
-// Save one delivery and assign its sequence number
+// Generate immediate fallback commentary from actual delivery data.
+const getFallbackCommentary = (isWicket, totalRuns) => {
+  if (isWicket) {
+    return 'Wicket! A batter has been dismissed.';
+  }
+
+  if (totalRuns === 0) {
+    return 'No run from this delivery.';
+  }
+
+  if (totalRuns === 1) {
+    return 'A single run added to the total.';
+  }
+
+  if (totalRuns === 2) {
+    return 'Two runs added to the total.';
+  }
+
+  if (totalRuns === 3) {
+    return 'Three runs added to the total.';
+  }
+
+  if (totalRuns === 4) {
+    return 'Four runs! Beautifully played!';
+  }
+
+  if (totalRuns === 6) {
+    return 'Six! Maximum runs from the delivery!';
+  }
+
+  return `${totalRuns} runs added from the delivery.`;
+};
+
+// Save one delivery and assign its sequence number.
 export const processBall = async (matchId, deliveryData) => {
   const match = await Match.findOne({ matchId });
 
@@ -142,7 +166,7 @@ export const processBall = async (matchId, deliveryData) => {
   const isLegal = !['wide', 'no-ball'].includes(extraType);
   const totalRuns = batsmanRuns + extraRuns;
 
-  // Atomically allocate the next sequence number
+  // Atomically allocate the next sequence number.
   const updatedMatch = await Match.findOneAndUpdate(
     { _id: match._id },
     { $inc: { lastSeq: 1 } },
@@ -155,7 +179,7 @@ export const processBall = async (matchId, deliveryData) => {
 
   const seq = updatedMatch.lastSeq;
 
-  // Calculate current over and ball position
+  // Calculate current over and ball position.
   const previousLegalBalls = await Ball.countDocuments({
     match: match._id,
     innings,
@@ -165,12 +189,18 @@ export const processBall = async (matchId, deliveryData) => {
   const over = Math.floor(previousLegalBalls / 6);
   const ball = (previousLegalBalls % 6) + 1;
 
-  // Lock predictions when the first delivery of an over begins
+  // Lock predictions when the first delivery of an over begins.
   if (previousLegalBalls % 6 === 0) {
     await lockPredictionsForOver(matchId, innings, over);
   }
 
-  // Save delivery
+  // Generate instant fallback commentary.
+  const fallbackCommentary = getFallbackCommentary(
+    isWicket,
+    totalRuns
+  );
+
+  // Save delivery with commentary already available.
   const savedBall = await Ball.create({
     match: match._id,
     seq,
@@ -187,25 +217,27 @@ export const processBall = async (matchId, deliveryData) => {
     dismissedPlayer,
     batsman,
     bowler,
+    commentary: fallbackCommentary,
   });
 
-  // Score predictions after the sixth legal delivery
+  // Score predictions after the sixth legal delivery.
   if (isLegal && ball === 6) {
     await scoreCompletedOver(matchId, innings, over);
   }
 
-// Broadcast immediately without waiting for AI
-broadcastBall(matchId, savedBall);
+  // Broadcast delivery immediately with fallback commentary.
+  broadcastBall(matchId, savedBall);
 
-// Generate AI commentary in the background
-generateBallCommentary(
-  matchId,
-  savedBall._id,
-  savedBall.toObject()
-);
+  // Try to replace fallback with AI commentary in the background.
+  generateBallCommentary(
+    matchId,
+    savedBall._id,
+    savedBall.toObject()
+  );
 
   return {
     ball: savedBall,
     scoreboard: await getScoreboard(matchId, innings),
   };
 };
+

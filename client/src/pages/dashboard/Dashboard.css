@@ -1,0 +1,260 @@
+
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+.dashboard-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.dashboard-eyebrow {
+  color: var(--accent-lime);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  margin-bottom: 10px;
+}
+
+.dashboard-heading h1 {
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 900;
+  letter-spacing: -1.5px;
+}
+
+.dashboard-heading h1 span {
+  color: var(--accent-red);
+}
+
+.dashboard-description {
+  color: var(--text-secondary);
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.refresh-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-card);
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.refresh-button:hover:not(:disabled) {
+  border-color: var(--accent-lime);
+}
+
+.dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.stat-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+}
+
+.stat-icon.red {
+  color: #ff7777;
+  background: #351e23;
+}
+
+.stat-icon.lime {
+  color: var(--accent-lime);
+  background: #273021;
+}
+
+.stat-icon.trophy {
+  color: #f5c76b;
+  background: #332b1d;
+}
+
+.stat-card p {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.stat-card h2 {
+  margin-top: 7px;
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.matches-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.section-heading h2 {
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.match-count {
+  color: var(--text-secondary);
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.match-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.match-card {
+  min-width: 0;
+  padding: 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.match-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.match-status {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.match-status.live {
+  color: var(--accent-red);
+}
+
+.match-status.completed {
+  color: var(--accent-lime);
+}
+
+.match-status.scheduled {
+  color: #f5c76b;
+}
+
+.match-venue {
+  color: var(--text-secondary);
+  font-size: 10px;
+  text-align: right;
+}
+
+.team-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.team-name {
+  font-size: 17px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.team-label {
+  color: #68717e;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.match-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.match-score strong {
+  color: white;
+  font-size: 22px;
+}
+
+.dashboard-message {
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.error-message {
+  color: #f87171;
+}
+
+.error-message button {
+  margin-top: 12px;
+  padding: 9px 15px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--accent-red);
+  color: white;
+}
+
+@media (max-width: 768px) {
+  .dashboard-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .match-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stat-card {
+    padding: 17px;
+  }
+}
+
+@media (max-width: 420px) {
+  .dashboard-heading {
+    align-items: flex-start;
+  }
+
+  .refresh-button {
+    padding: 10px;
+  }
+
+  .match-card {
+    padding: 16px;
+  }
+}

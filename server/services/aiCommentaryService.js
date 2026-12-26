@@ -67,6 +67,14 @@ const isTemporaryError =
   /\b503\b/.test(errorMessage) ||
   /UNAVAILABLE|high demand/i.test(errorMessage);
 
+const isQuotaError =
+  /\b429\b|RESOURCE_EXHAUSTED|Quota exceeded/i.test(errorMessage);
+
+if (isQuotaError) {
+  console.log('Gemini daily quota exhausted. Using fallback commentary.');
+  throw new Error('GEMINI_QUOTA_EXHAUSTED');
+}
+
   if (!isTemporaryError || attempt === maxRetries) {
     throw error;
   }

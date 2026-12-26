@@ -1,0 +1,39 @@
+
+.ui-card {
+  min-width: 0;
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.ui-card-header {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ui-card-header h3 {
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.ui-card-header p {
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.ui-card-content {
+  padding: 20px;
+}
+
+@media (max-width: 768px) {
+  .ui-card-header {
+    padding: 16px;
+  }
+
+  .ui-card-content {
+    padding: 16px;
+  }
+}

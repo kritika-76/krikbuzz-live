@@ -6,13 +6,16 @@ import cors from 'cors';
 import connectDB from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
 import { createDemoMatch } from './services/matchService.js';
-import { startBallSimulator } from './simulator/ballSimulator.js';
 import matchRoutes from './routes/matchRoutes.js';
 import http from 'node:http';
 import { initializeWebSocket } from './websocket/websocketServer.js';
 import predictionRoutes from './routes/predictionRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
 import askRoutes from './routes/askRoutes.js';
+import {
+  startBallSimulator,
+  resetDemoSimulator,
+} from './simulator/ballSimulator.js';
 
 
 const app = express();
@@ -37,6 +40,24 @@ app.get('/api/health', (req, res) => {
   res.status(200).json({
     status: 'ok',
   });
+});
+
+app.post('/api/admin/demo/reset', async (req, res) => {
+  try {
+    if (
+      !process.env.DEMO_RESET_KEY ||
+      req.headers['x-reset-key'] !== process.env.DEMO_RESET_KEY
+    ) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    const result = await resetDemoSimulator();
+
+    res.json(result);
+  } catch (error) {
+    console.error('Demo reset error:', error.message);
+    res.status(500).json({ message: 'Could not reset demo match' });
+  }
 });
 
 // Start server

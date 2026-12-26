@@ -1,35 +1,40 @@
 
+import Match from '../models/Match.js';
+import Ball from '../models/Ball.js';
 import { processBall } from '../services/ballService.js';
 
 let simulatorTimer = null;
 let isProcessing = false;
 
-// Generate a random cricket delivery
+const MAX_LEGAL_BALLS = 120;
+const MAX_WICKETS = 10;
+
 const generateDelivery = () => {
   const random = Math.random();
 
-  // Generate a wide
-  if (random < 0.05) {
+  if (random < 0.03) {
     return {
       innings: 1,
       batsmanRuns: 0,
       extraRuns: 1,
       extraType: 'wide',
+      batsman: 'Batter',
+      bowler: 'Bowler',
     };
   }
 
-  // Generate a no-ball
-  if (random < 0.08) {
+  if (random < 0.05) {
     return {
       innings: 1,
       batsmanRuns: 0,
       extraRuns: 1,
       extraType: 'no-ball',
+      batsman: 'Batter',
+      bowler: 'Bowler',
     };
   }
 
-  // Generate a wicket
-  if (random < 0.15) {
+  if (random < 0.12) {
     return {
       innings: 1,
       batsmanRuns: 0,
@@ -42,8 +47,10 @@ const generateDelivery = () => {
     };
   }
 
-  // Generate a normal delivery
-  const possibleRuns = [0, 1, 2, 3, 4, 6];
+  const possibleRuns = [
+    0, 0, 0, 1, 1, 1, 2, 2, 3, 4, 4, 6,
+  ];
+
   const batsmanRuns =
     possibleRuns[Math.floor(Math.random() * possibleRuns.length)];
 
@@ -56,14 +63,13 @@ const generateDelivery = () => {
   };
 };
 
-// Start generating deliveries every 3 seconds
 export const startBallSimulator = () => {
   if (simulatorTimer) {
     console.log('Ball simulator is already running.');
     return;
   }
 
-  console.log('Ball simulator started.');
+  console.log('T20 ball simulator started.');
 
   simulatorTimer = setInterval(async () => {
     if (isProcessing) return;
@@ -71,8 +77,33 @@ export const startBallSimulator = () => {
     isProcessing = true;
 
     try {
-      const delivery = generateDelivery();
+      const match = await Match.findOne({ matchId: 'demo' });
 
+      if (!match) {
+        console.error('Demo match not found.');
+        stopBallSimulator();
+        return;
+      }
+
+      const legalBalls = await Ball.countDocuments({
+        match: match._id,
+        innings: 1,
+        isLegal: true,
+      });
+
+      const wickets = await Ball.countDocuments({
+        match: match._id,
+        innings: 1,
+        isWicket: true,
+      });
+
+      if (legalBalls >= MAX_LEGAL_BALLS || wickets >= MAX_WICKETS) {
+        console.log('T20 innings completed.');
+        stopBallSimulator();
+        return;
+      }
+
+      const delivery = generateDelivery();
       const result = await processBall('demo', delivery);
 
       console.log('New delivery:', result.ball.seq);
@@ -85,11 +116,40 @@ export const startBallSimulator = () => {
   }, 3000);
 };
 
-// Stop the simulator
 export const stopBallSimulator = () => {
   if (simulatorTimer) {
     clearInterval(simulatorTimer);
     simulatorTimer = null;
     console.log('Ball simulator stopped.');
   }
+};
+export const resetDemoSimulator = async () => {
+  stopBallSimulator();
+
+  // Wait for any delivery already being processed.
+  while (isProcessing) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+
+  const match = await Match.findOne({ matchId: 'demo' });
+
+  if (!match) {
+    throw new Error('Demo match not found');
+  }
+
+  // Delete only deliveries belonging to the demo match.
+  await Ball.deleteMany({ match: match._id });
+
+  // Reset match state.
+  match.status = 'live';
+  match.currentInnings = 1;
+  match.lastSeq = 0;
+  match.startTime = new Date();
+
+  await match.save();
+
+  // Start a fresh innings.
+  startBallSimulator();
+
+  return { message: 'Demo match reset successfully' };
 };

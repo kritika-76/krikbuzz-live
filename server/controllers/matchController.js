@@ -67,10 +67,15 @@ export const getMatchBalls = async (req, res) => {
       });
     }
 
-    const balls = await Ball.find({
-      match: match._id,
-      seq: { $gt: since },
-    }).sort({ seq: 1 });
+      const balls = await Ball.find({
+        match: match._id,
+        seq: { $gt: since },
+      })
+        .sort({ seq: -1 })
+        .limit(100)
+        .lean();
+
+      balls.reverse();
 
     const scoreboard = await getScoreboard(
       id,
