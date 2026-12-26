@@ -2,10 +2,64 @@
 import { broadcastBall } from '../websocket/websocketServer.js';
 import Match from '../models/Match.js';
 import Ball from '../models/Ball.js';
+import { generateCommentary } from './aiCommentaryService.js';
 import {
   lockPredictionsForOver,
   scoreCompletedOver,
 } from './predictionService.js';
+
+
+
+const generateBallCommentary = async (matchId, ballId, ballData) => {
+  let commentary;
+
+  try {
+    // Try generating AI commentary.
+    commentary = await generateCommentary(ballData);
+  } catch (error) {
+    console.error(
+      'AI commentary unavailable. Using fallback:',
+      error.message
+    );
+
+    // Always provide commentary using actual delivery data.
+    if (ballData.isWicket) {
+      commentary = 'Wicket! A batter has been dismissed.';
+    } else if (ballData.totalRuns === 0) {
+      commentary = 'No run from this delivery.';
+    } else if (ballData.totalRuns === 1) {
+      commentary = 'A single run added to the total.';
+    } else if (ballData.totalRuns === 2) {
+      commentary = 'Two runs added to the total.';
+    } else if (ballData.totalRuns === 3) {
+      commentary = 'Three runs added to the total.';
+    } else if (ballData.totalRuns === 4) {
+      commentary = 'Four runs added to the total!';
+    } else if (ballData.totalRuns === 6) {
+      commentary = 'Six runs! Maximum runs from the delivery!';
+    } else {
+      commentary = `${ballData.totalRuns} runs added from the delivery.`;
+    }
+  }
+
+  try {
+    const updatedBall = await Ball.findByIdAndUpdate(
+      ballId,
+      { commentary },
+      { new: true }
+    );
+
+    if (updatedBall) {
+      broadcastBall(matchId, updatedBall);
+    }
+  } catch (error) {
+    console.error(
+      'Could not save or broadcast commentary:',
+      error.message
+    );
+  }
+};
+
 
 // Calculate scoreboard from stored deliveries
 export const getScoreboard = async (matchId, innings = 1) => {
@@ -140,8 +194,15 @@ export const processBall = async (matchId, deliveryData) => {
     await scoreCompletedOver(matchId, innings, over);
   }
 
-  // Broadcast the saved delivery
-  broadcastBall(matchId, savedBall);
+// Broadcast immediately without waiting for AI
+broadcastBall(matchId, savedBall);
+
+// Generate AI commentary in the background
+generateBallCommentary(
+  matchId,
+  savedBall._id,
+  savedBall.toObject()
+);
 
   return {
     ball: savedBall,

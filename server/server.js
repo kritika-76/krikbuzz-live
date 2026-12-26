@@ -12,6 +12,7 @@ import http from 'node:http';
 import { initializeWebSocket } from './websocket/websocketServer.js';
 import predictionRoutes from './routes/predictionRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
+import askRoutes from './routes/askRoutes.js';
 
 
 const app = express();
@@ -29,6 +30,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/matches', matchRoutes);
 app.use('/api/matches', predictionRoutes);
 app.use('/api/matches', chatRoutes);
+app.use('/api/matches', askRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
