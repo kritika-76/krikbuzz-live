@@ -22,7 +22,7 @@ The application combines:
 - Persistent storage for users, deliveries, predictions and chat.
 - AI-powered commentary, match questions and chat moderation.
 
-The demonstration match uses the fixed match ID `demo` and runs continuously.
+The demonstration match uses the fixed match ID `demo`. The simulator generates deliveries automatically every three seconds and stops when the innings reaches 120 legal deliveries or 10 wickets. An administrator can reset the demonstration match to restart the simulation.
 
 ## ✨ 2. Features and Requirements
 
@@ -517,24 +517,22 @@ The admin account must be configured securely and must never be assigned through
 
 ## 📊 11. Development and Implementation Status
 
-This table reflects the current development state and will be updated after implementation and testing.
-
 | Requirement | Feature | Status |
 |---|---|---|
-| M1 | Authentication and Roles | Not implemented |
-| M2 | Live Feed and Scoreboard | Not implemented |
-| M3 | WebSocket and Reconnection | Not implemented |
-| M4 | Predictions and Leaderboard | Not implemented |
-| M5 | Fan Chat and Moderation | Not implemented |
-| M6 | AI Commentary and Ask the Match | Not implemented |
-| M7 | Responsive UI and Accessibility | Not implemented |
+| M1 | Authentication and Roles | Implemented |
+| M2 | Live Feed and Scoreboard | Implemented |
+| M3 | WebSocket and Reconnection | Implemented |
+| M4 | Predictions and Leaderboard | Implemented |
+| M5 | Fan Chat and Moderation | Implemented |
+| M6 | AI Commentary and Ask the Match | Implemented with fallback handling |
+| M7 | Responsive UI and Product Quality | Implemented |
 | G1 | Redis Multi-instance Scaling | Planned |
 | G2 | AI Innings Summary | Planned |
 | Bonus | Wicket Push Notifications | Planned |
 | Bonus | Offline PWA | Planned |
 | Bonus | Voice Ask the Match | Planned |
 
-A feature will only be marked completed after it works and has been verified.
+Core modules have been implemented and tested. Production behavior should be verified independently.
 
 ## 🤖 12. AI Usage Log
 
@@ -596,21 +594,20 @@ Test results and actual performance measurements will be recorded as testing is 
 
 ## 🌐 14. Deployment
 
-Planned production infrastructure:
-
 | Component | Platform |
 |---|---|
 | Frontend | Vercel |
 | Backend | Render |
 | Database | MongoDB Atlas |
-| AI Service | Google Gemini |
+| AI Service | Google Gemini API |
 
-**Live Application:** To be added after deployment.
+**Live Application:** https://krikbuzz-live-theta-liart.vercel.app
 
-**Backend API:** To be added after deployment.
+**Backend API:** https://krikbuzz-live-api-8x7p.onrender.com
 
-The deployed application must remain accessible and operational through **31 January**, as required by the competition.
+**Health Check:** https://krikbuzz-live-api-8x7p.onrender.com/api/health
 
+The frontend communicates with the backend through REST APIs and WebSockets. Production environment variables are configured securely through the hosting platforms.
 ## 📐 15. Architecture Documentation
 
 For a deeper explanation of the system, refer to:
@@ -642,4 +639,3 @@ https://github.com/kritika-76/krikbuzz-live
 
 ---
 
-*Built as part of India AI Open Round 2. Project development and implementation are in progress.*
