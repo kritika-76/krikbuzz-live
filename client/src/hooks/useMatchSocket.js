@@ -1,10 +1,7 @@
 
 import { useEffect, useRef, useState } from 'react';
-
 const getSocketUrl = (matchId, since) => {
-  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-
-  return `${protocol}//${window.location.host}/ws?matchId=${encodeURIComponent(matchId)}&since=${since}`;
+  return `wss://krikbuzz-live-api-8x7p.onrender.com/ws?matchId=${encodeURIComponent(matchId)}&since=${since}`;
 };
 
 export const useMatchSocket = (matchId, initialSeq = 0) => {
