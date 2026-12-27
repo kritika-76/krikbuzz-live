@@ -21,11 +21,20 @@ import {
 const app = express();
 
 // Middleware
-app.use(
-  cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
-  })
-);
+app.use(cors({
+  origin: (origin, callback) => {
+    if (
+      !origin ||
+      origin === process.env.CLIENT_URL ||
+      origin === 'http://localhost:5173' ||
+      origin.endsWith('.vercel.app')
+    ) {
+      return callback(null, true);
+    }
+
+    return callback(new Error('Not allowed by CORS'));
+  },
+}));
 
 app.use(express.json());
 
@@ -73,7 +82,7 @@ startBallSimulator();
 
 initializeWebSocket(server);
 
-server.listen(PORT, () => {
+server.listen(PORT, '0.0.0.0', () => {
   console.log(`Krikbuzz Live backend running on port ${PORT}`);
 });
 };
