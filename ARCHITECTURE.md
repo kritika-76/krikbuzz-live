@@ -79,7 +79,9 @@ flowchart TD
 7. The AI service generates commentary asynchronously.
 8. The frontend updates the scorecard and displays the commentary when available.
 
-**Important:** The delivery must be stored before it is broadcast. This ensures that a reconnecting user can retrieve the same event from persistent storage.
+**Important:** The delivery must be stored before it is broadcast. This ensures that reconnecting users can retrieve the same event from persistent storage.
+
+**Demo simulator behavior:** The automatic demo simulator generates deliveries every three seconds. It stops when the first innings reaches 120 legal deliveries or 10 wickets. An administrator can reset the demo match to restart the simulation.
 
 ### 4.2 WebSocket Reconnection Flow
 
@@ -233,8 +235,7 @@ The backend verifies the token and checks the user's role before allowing protec
 Admin permissions must be enforced on the server, not only by hiding frontend controls.
 
 ## 7. AI Integration
-
-The application uses the Gemini API for three primary AI features.
+The application integrates the Gemini API for AI-powered features. Since it depends on an external service, availability and response times may vary. Fallback handling is used where supported so that AI service failures do not interrupt core match functionality.
 
 ### 7.1 Ball-by-Ball Commentary
 
@@ -266,6 +267,13 @@ Before a chat message is accepted:
 4. Accepted messages are stored and made available to match participants.
 
 The chat endpoint must enforce the limit of five messages per user in ten seconds.
+
+### 7.4 AI Availability and Fallback Handling
+
+- Live scoring and ball persistence do not depend on Gemini responses.
+- AI commentary and Ask the Match may use fallback handling when the Gemini API is unavailable or its quota is exhausted.
+- Chat moderation includes fallback handling when AI moderation is unavailable.
+- AI-generated responses are not guaranteed when the external service is unavailable.
 
 ## 8. Security and Reliability
 
@@ -326,30 +334,22 @@ Production environment variables must be configured through the hosting provider
 
 ## 12. Implementation Status
 
-This document describes the intended architecture. A design or planned feature is not proof that it has been implemented.
-
-Update this table as features are developed and tested.
+The following table reflects the current implementation status. Core modules have been developed and tested during development. Production behavior should be verified separately.
 
 | Module | Requirement | Status |
 |---|---|---|
-| M1 | Authentication and roles | Pending |
-| M2 | Live ball feed and scoreboard | Pending |
-| M3 | WebSocket broadcasting and replay | Pending |
-| M4 | Predictions and leaderboard | Pending |
-| M5 | Realtime chat and moderation | Pending |
-| M6 | AI commentary and Ask the Match | Pending |
-| M7 | Responsive and accessible UI | Pending |
+| M1 | Authentication and roles | Implemented |
+| M2 | Live ball feed and scoreboard | Implemented |
+| M3 | WebSocket broadcasting and replay | Implemented |
+| M4 | Predictions and leaderboard | Implemented |
+| M5 | Realtime chat and moderation | Implemented with fallback handling |
+| M6 | AI commentary and Ask the Match | Implemented with fallback handling |
+| M7 | Responsive UI and product quality | Implemented; final production verification recommended |
 | G1 | Redis Pub/Sub | Planned |
 | G2 | AI innings summary | Planned |
 | Bonus | Push notifications, PWA and voice AI | Planned |
 
-Only change a module to **Completed** after implementation and testing.
-
----
-
-**Project:** Krikbuzz Live  
-**Repository:** https://github.com/kritika-76/krikbuzz-live  
-**Frontend:** React + Vite  
+Redis-based multi-instance scaling and the listed bonus features remain future improvements.
 **Backend:** Node.js + Express  
 **Database:** MongoDB  
 **AI:** Google Gemini API
