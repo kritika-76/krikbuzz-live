@@ -21,21 +21,12 @@ import {
 const app = express();
 
 // Middleware
+// Allow requests from Vercel and local development
 app.use(cors({
-  origin: (origin, callback) => {
-    if (
-      !origin ||
-      origin === process.env.CLIENT_URL ||
-      origin === 'http://localhost:5173' ||
-      origin.endsWith('.vercel.app')
-    ) {
-      return callback(null, true);
-    }
-
-    return callback(new Error('Not allowed by CORS'));
-  },
+  origin: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-reset-key'],
 }));
-
 app.use(express.json());
 
 app.use('/api/auth', authRoutes);
