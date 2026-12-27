@@ -17,3 +17,9 @@ export const getLeaderboard = async (matchId) => {
 
   return response.data;
 };
+
+
+export const getGlobalLeaderboard = async () => {
+  const response = await api.get('/matches/leaderboard/global');
+  return response.data;
+};

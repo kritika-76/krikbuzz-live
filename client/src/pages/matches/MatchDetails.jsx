@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Activity, ArrowLeft, RefreshCw, Target } from 'lucide-react';
 import api from '../../services/api';
+import AskMatch from '../../components/chat/AskMatch';
 import './Matches.css';
 
 function MatchDetails() {
@@ -113,7 +114,36 @@ function MatchDetails() {
     };
 
     return () => socket.close();
-  }, [match?.matchId, scoreboard?.lastSeq]);
+}, [match?.matchId]);
+  useEffect(() => {
+  if (!match?.matchId) return;
+
+  let active = true;
+
+  const refreshScore = async () => {
+    try {
+      const response = await api.get(
+        `/matches/${match.matchId}/balls`
+      );
+
+      if (!active) return;
+
+      setScoreboard(response.data.scoreboard);
+      setBalls(response.data.balls || []);
+    } catch (error) {
+      console.error('Score refresh failed:', error);
+    }
+  };
+
+  refreshScore();
+
+  const interval = setInterval(refreshScore, 2000);
+
+  return () => {
+    active = false;
+    clearInterval(interval);
+  };
+}, [match?.matchId]);
 
   if (loading) {
     return (
@@ -212,6 +242,7 @@ function MatchDetails() {
           Make a Prediction
         </Link>
       </section>
+      <AskMatch matchId={match.matchId} />
 
       <section className="commentary-section">
         <div className="section-header">

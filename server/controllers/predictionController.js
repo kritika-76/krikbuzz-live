@@ -157,3 +157,70 @@ export const getLeaderboard = async (req, res) => {
     });
   }
 };
+
+
+// Get global leaderboard across all matches
+export const getGlobalLeaderboard = async (req, res) => {
+  try {
+    const leaderboard = await Prediction.aggregate([
+      {
+        $match: {
+          isScored: true,
+        },
+      },
+      {
+        $group: {
+          _id: '$user',
+          totalPoints: {
+            $sum: '$points',
+          },
+          predictionsCount: {
+            $sum: 1,
+          },
+          matches: {
+            $addToSet: '$match',
+          },
+        },
+      },
+      {
+        $sort: {
+          totalPoints: -1,
+          predictionsCount: -1,
+        },
+      },
+      {
+        $lookup: {
+          from: 'users',
+          localField: '_id',
+          foreignField: '_id',
+          as: 'user',
+        },
+      },
+      {
+        $unwind: '$user',
+      },
+      {
+        $project: {
+          _id: 0,
+          userId: '$_id',
+          name: '$user.name',
+          totalPoints: 1,
+          predictionsCount: 1,
+          matchesPlayed: {
+            $size: '$matches',
+          },
+        },
+      },
+    ]);
+
+    return res.status(200).json({
+      leaderboard,
+    });
+  } catch (error) {
+    console.error('Global leaderboard error:', error.message);
+
+    return res.status(500).json({
+      message: 'Failed to retrieve global leaderboard.',
+    });
+  }
+};

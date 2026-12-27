@@ -2,6 +2,7 @@
 import { GoogleGenAI } from '@google/genai';
 import Match from '../models/Match.js';
 import Ball from '../models/Ball.js';
+import { getScoreboard } from '../services/ballService.js';
 
 const apiKey = process.env.GEMINI_API_KEY;
 const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
@@ -81,41 +82,28 @@ export const askMatch = async (req, res) => {
       .sort({ seq: 1 })
       .lean();
 
-    const inningsData = [1, 2].map((innings) => {
-      const inningsBalls = balls.filter(
-        (ball) => ball.innings === innings
-      );
+const inningsData = await Promise.all(
+  [1, 2].map(async (innings) => {
+    const inningsBalls = balls.filter(
+      (ball) => ball.innings === innings
+    );
 
-      const runs = inningsBalls.reduce(
-        (total, ball) => total + (ball.totalRuns || 0),
-        0
-      );
+    // Use exactly the same scoreboard calculation as the live page.
+    const scoreboard = await getScoreboard(id, innings);
 
-      const wickets = inningsBalls.filter(
-        (ball) => ball.isWicket
-      ).length;
-
-      const legalBalls = inningsBalls.filter(
-        (ball) => ball.isLegal
-      ).length;
-
-      return {
-        innings,
-        runs,
-        wickets,
-        legalBalls,
-        overs: `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`,
-        deliveries: inningsBalls.slice(-12).map((ball) => ({
-          seq: ball.seq,
-          over: ball.over,
-          ball: ball.ball,
-          runs: ball.totalRuns,
-          isWicket: ball.isWicket,
-          commentary: ball.commentary,
-        })),
-      };
-    });
-
+    return {
+      ...scoreboard,
+      deliveries: inningsBalls.slice(-12).map((ball) => ({
+        seq: ball.seq,
+        over: ball.over,
+        ball: ball.ball,
+        runs: ball.totalRuns,
+        isWicket: ball.isWicket,
+        commentary: ball.commentary,
+      })),
+    };
+  })
+);
     const matchContext = {
       matchId: match.matchId,
       teams: [match.team1, match.team2],

@@ -11,6 +11,9 @@ import Signup from './pages/auth/Signup';
 import MatchDetails from './pages/matches/MatchDetails';
 import LiveMatches from './pages/matches/LiveMatches';
 import Predictions from './pages/predictions/Predictions';
+import Chat from './pages/chat/Chat';
+import Leaderboard from './pages/leaderboard/Leaderboard';
+import AdminDashboard from './pages/admin/AdminDashboard';
 
 function App() {
   const { user, loading } = useAuth();
@@ -25,61 +28,32 @@ function App() {
 
   return (
     <Routes>
-      {/* Home */}
       <Route
         path="/"
         element={
-          <Navigate
-            to={user ? '/dashboard' : '/login'}
-            replace
-          />
+          <Navigate to={user ? '/dashboard' : '/login'} replace />
         }
       />
 
-      {/* Public routes */}
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
 
-      {/* Protected routes */}
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
-          <Route
-            path="/dashboard"
-            element={<Dashboard />}
-          />
-
-          <Route
-            path="/matches"
-            element={<LiveMatches />}
-          />
-
-          <Route
-            path="/matches/:id"
-            element={<MatchDetails />}
-          />
-
-          <Route
-            path="/matches/:id/predictions"
-            element={<Predictions />}
-          />
-
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/matches" element={<LiveMatches />} />
+          <Route path="/matches/:id" element={<MatchDetails />} />
+          <Route path="/matches/:id/predictions" element={<Predictions />} />
           <Route
             path="/leaderboard"
-            element={<div>Leaderboard — Coming Next</div>}
-          />
-
-          <Route
-            path="/chat"
-            element={<div>Live Chat — Coming Next</div>}
-          />
+            element={<Leaderboard />}
+          />         
+           <Route path="/chat" element={<Chat />} />
+           <Route path="/admin" element={<AdminDashboard />} />
         </Route>
       </Route>
 
-      {/* Fallback */}
-      <Route
-        path="*"
-        element={<Navigate to="/" replace />}
-      />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
